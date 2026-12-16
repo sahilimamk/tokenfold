@@ -1,0 +1,15 @@
+{
+  "name": "tokenfold",
+  "version": "0.1.0",
+  "private": true,
+  "type":"module",
+  "engines":{"node":">=22.18"},
+  "scripts":{
+    "build":"node scripts/build.mjs",
+    "dev":"npm run build && node scripts/local.mjs",
+    "test":"node --test test/*.test.ts",
+    "typecheck":"tsc --noEmit",
+    "lint":"eslint src test scripts",
+    "check":"npm run lint && npm run typecheck && npm test && npm run build"
+  }
+}

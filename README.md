@@ -1,0 +1,15 @@
+# Tokenfold · Simulated timeline
+
+> [!WARNING]
+> **Simulated history. The dates on this branch are fabricated.**
+> All six commits were created on December 21, 2026. Each uses 6 pm IST on an illustrative date for both Git timestamps.
+> The original commits were made on December 21. This reconstruction provides no evidence of work or submission on earlier days.
+> [See the actual commit history on main](https://github.com/sahilimamk/tokenfold/commits/main/).
+
+## Reconstructed milestones
+
+Each row links to a real project snapshot. Only the README and build log have been edited for this illustration. Early snapshots show work in progress. The [public calculator](https://tokenfold-mi7y.onrender.com/) runs from the main branch.
+
+| Illustrative date | What changed | Actual source |
+| --- | --- | --- |
+| Dec 16 | Set up TypeScript, linting and CI | [`7ec03c7`](https://github.com/sahilimamk/tokenfold/commit/7ec03c7d6c670c85401c789b720c8c6a741ad102) |
