@@ -14,3 +14,4 @@ Each row links to a real project snapshot. Only the README and build log have be
 | --- | --- | --- |
 | Dec 16 | Set up TypeScript, linting and CI | [`7ec03c7`](https://github.com/sahilimamk/tokenfold/commit/7ec03c7d6c670c85401c789b720c8c6a741ad102) |
 | Dec 17 | Calculate model costs, cache hits and batch discounts | [`7b04efa`](https://github.com/sahilimamk/tokenfold/commit/7b04efa3e4dfcef47a27abfc2051df2ad9087dce) |
+| Dec 18 | Add the report API, intake limits and preview images | [`0762abf`](https://github.com/sahilimamk/tokenfold/commit/0762abf3f9ad4e2087760d61bfc2d2c55ef7b7f9) |
