@@ -1,0 +1,18 @@
+{
+  "url": "https://sahilimamk.github.io/tokenfold/",
+  "at": "2026-12-21T15:36:04.582Z",
+  "version": "13.9.0",
+  "device": "mobile",
+  "scores": {
+    "Performance": 98,
+    "Accessibility": 100,
+    "Best Practices": 100
+  },
+  "measurements": {
+    "first-contentful-paint": "2.0 s",
+    "largest-contentful-paint": "2.0 s",
+    "total-blocking-time": "0 ms",
+    "cumulative-layout-shift": "0",
+    "speed-index": "2.0 s"
+  }
+}
