@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import worker from "../dist/server/index.js";
 import { home, service } from "../src/hosting.ts";
@@ -9,7 +10,7 @@ html = html
   .replaceAll('href="/', 'href="./')
   .replaceAll('src="/', 'src="./')
   .replaceAll(service + "/", home);
-writeFileSync(folder + "/index.html", html);
+
 for (const file of ["app.js", "app.css", "dm.woff2", "icon.svg", "card.png"]) {
   const response = await get("/" + file);
   if (!response.ok) throw Error("Missing asset " + file);
@@ -17,6 +18,13 @@ for (const file of ["app.js", "app.css", "dm.woff2", "icon.svg", "card.png"]) {
     file === "app.css"
       ? (await response.text()).replaceAll("url(/dm.woff2)", "url(./dm.woff2)")
       : new Uint8Array(await response.arrayBuffer());
-  writeFileSync(folder + "/" + file, bytes);
+  const digest = createHash("sha256").update(bytes).digest("hex").slice(0, 12);
+  const filename =
+    file === "app.js" || file === "app.css"
+      ? file.replace(".", "." + digest + ".")
+      : file;
+  html = html.replaceAll("./" + file, "./" + filename);
+  writeFileSync(folder + "/" + filename, bytes);
 }
+writeFileSync(folder + "/index.html", html);
 writeFileSync(folder + "/.nojekyll", "");
