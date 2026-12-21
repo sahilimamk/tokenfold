@@ -127,7 +127,11 @@ writeFileSync(
 );
 let tests =
   "# Automated checks\n\nUse Node 24. Run \`npm ci\` followed by \`npm test\`. For the same gates as CI use \`npm run check\`. Tests use Node’s runner and in-memory SQLite. No live provider calls or credentials are required.\n";
-for (const file of ["test/engine.test.ts", "test/server.test.ts"]) {
+for (const file of [
+  "test/engine.test.ts",
+  "test/server.test.ts",
+  "test/share.test.ts",
+]) {
   const names = Array.from(
     readFileSync(file, "utf8").matchAll(/test\(\s*"([^"]+)"/g),
     (m) => m[1],

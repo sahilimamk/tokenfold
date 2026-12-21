@@ -1,4 +1,3 @@
-import { home } from "./hosting.ts";
 import { z } from "zod";
 import { reportSchema, leadSchema, type Report } from "./schema.ts";
 import { analyze } from "./engine.ts";
@@ -65,11 +64,7 @@ async function api(req: Request, env: Env, url: URL) {
   const path = url.pathname;
   if (!["/api/reports", "/api/leads", "/api/intake"].includes(path))
     return fail("Not found", 404);
-  if (
-    req.headers.has("origin") &&
-    req.headers.get("origin") !== url.origin &&
-    req.headers.get("origin") !== new URL(home).origin
-  )
+  if (req.headers.has("origin") && req.headers.get("origin") !== url.origin)
     return fail("Please use this site directly.", 403);
   const ip = req.headers.get("cf-connecting-ip") ?? "local";
   const key = new Uint8Array(
@@ -231,40 +226,17 @@ export default {
       const url = new URL(req.url),
         p = url.pathname;
       if (p.startsWith("/api/")) {
-        const pages = new URL(home).origin;
-        const allow = req.headers.get("origin") === pages;
-        const headers = {
-          "Access-Control-Allow-Origin": pages,
-          "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type",
-          Vary: "Origin",
-        };
         if (req.method === "OPTIONS")
-          return new Response(null, {
-            status: allow ? 204 : 403,
-            headers: allow ? headers : {},
-          });
+          return fail("Cross-origin access is disabled.", 403);
+        if (req.method === "POST") return await api(req, env, url);
         const id = p.match(/^\/api\/reports\/([a-f0-9-]{36})$/)?.[1];
-        let response: Response;
         if (req.method === "GET" && id) {
           const record = await lookup(env, id);
-          response = record
+          return record
             ? json(record)
             : fail("That report was not found.", 404);
-        } else if (req.method === "GET" && p === "/api/features") {
-          response = json({
-            ai: !!env.GROQ_API_KEY,
-            mail: !!env.RESEND_API_KEY && !!env.REPORT_FROM,
-          });
-        } else
-          response =
-            req.method === "POST"
-              ? await api(req, env, url)
-              : fail("Not found", 404);
-        if (allow)
-          for (const [name, value] of Object.entries(headers))
-            response.headers.set(name, value);
-        return response;
+        }
+        return fail("Not found", 404);
       }
       if (!["GET", "HEAD"].includes(req.method))
         return fail("Method not allowed", 405);
@@ -277,7 +249,7 @@ export default {
         );
       if (p === "/icon.svg") return asset(brand, "image/svg+xml");
       if (p === "/") return page(url, null, env);
-      if (p === "/card.png") return asset(new Uint8Array(png(0)), "image/png");
+      if (p === "/card.png") return asset(new Uint8Array(png()), "image/png");
       const match = p.match(/^\/r\/([a-f0-9-]{36})(\/card\.png)?$/);
       if (match) {
         const report = await lookup(env, match[1]);

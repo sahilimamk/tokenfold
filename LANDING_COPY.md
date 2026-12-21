@@ -16,7 +16,7 @@ At 60,000 chats a month, the example estimates a $750 list bill. A lower-priced 
 
 ### Is my data stored?
 
-Manual edits stay in this browser. Creating a link or saving a report stores workload settings on the server. Optional contact details are stored separately. Quick fill runs in your browser. If AI extraction is enabled, the description goes to Groq.
+The calculator remembers your last estimate in this browser. Quick fill runs here too. A shared link includes your settings and leaves out the description you typed. Download a CSV or print a PDF to keep a copy.
 
 ### How accurate is this?
 

@@ -4,11 +4,11 @@ A support bot has to answer now. A job that tags yesterday’s tickets can wait.
 
 [Open the calculator](https://sahilimamk.github.io/tokenfold/) · [Example report](https://sahilimamk.github.io/tokenfold/?report=2274b0bf-561d-4dc4-93b3-8f69b7dbd7fd) · [30-second video walkthrough](docs/demo.mp4) · [CI](https://github.com/sahilimamk/tokenfold/actions/workflows/ci.yml)
 
-**Project status.** The December 16 setup is documented in [the build log](BUILD_LOG.md). Code commits were made on December 21. The illustrative milestone dates are fabricated and labeled separately. This project does not meet the five-day commit requirement. Codex helped implement the app and write these notes. There are no recorded customer interviews. Live AI extraction and email delivery require credentials and are off in the public demo. “Describe the job” still recognizes common phrases locally. Try “40k support chats a month, plus a nightly job tagging 200k tickets.”
+**Project status.** The December 16 setup is documented in [the build log](BUILD_LOG.md). Code commits were made on December 21. The illustrative milestone dates are fabricated and labeled separately. This project does not meet the five-day commit requirement. Codex helped implement the app and write these notes. There are no recorded customer interviews. The live app runs entirely on GitHub Pages. You can share a link, download a CSV or print a PDF. The optional server version supports lead capture, AI extraction and email. “Describe the job” still recognizes common phrases locally. Try “40k support chats a month, plus a nightly job tagging 200k tickets.”
 
 ## Verification
 
-All 22 automated checks passed on a clean install. The [mobile Lighthouse run](docs/lighthouse-mobile.json) on December 21 scored 98 for performance, 100 for accessibility and 100 for best practices. Scores vary with device and network conditions.
+The suite includes 27 automated checks. The [mobile Lighthouse run](docs/lighthouse-mobile.json) on December 21 scored 98 for performance, 100 for accessibility and 100 for best practices. Scores vary with device and network conditions.
 
 ## Try the numbers
 
@@ -39,9 +39,15 @@ Open http://127.0.0.1:4281. Restart after edits. SQLite data stays under the ign
 
 ## Deploy
 
-1. Run `npm run pages`. It builds the Worker in `dist/server/index.js` and a separate static site under `dist/pages/`. To deploy a fork, first set the public origin and API base in `src/hosting.ts`.
-2. Deploy the ESM Worker on Cloudflare with a D1 binding called `DB`. Apply the SQL files in `drizzle/` in order before traffic reaches the Worker. The current deployment uses Sites on Cloudflare, which applies the bundled migration automatically. For a standalone Worker, configure its entry path and D1 binding in Wrangler, apply the SQL migration with `wrangler d1 execute <database> --remote --file <sql-file>`, configure optional secrets with `wrangler secret put`, then run `wrangler deploy`.
-3. Select GitHub Actions under repository Settings → Pages. Push to main. CI runs lint, type checks, tests and the build before publishing the static artifact. Only the public Pages origin is allowed cross-origin access. A Pages link loads the saved report in the browser. The alternate [social preview link](https://meterline-llm-cost-audit.distinctscone1024.chatgpt.site/r/2274b0bf-561d-4dc4-93b3-8f69b7dbd7fd) delivers report-specific metadata to crawlers.
+### GitHub Pages
+
+Run `npm run pages` to produce `dist/pages/`. For a fork, set the canonical URL in `src/hosting.ts`, choose GitHub Actions under Settings → Pages and push to main. CI runs lint, types, tests and the build before publishing. The published files include the font, icons, calculator and three original examples. No backend or API key is needed.
+
+**Share** puts the workload settings in the part of the URL after `#`. Anyone with the link can read them. The browser recalculates the estimate using the current catalog. Keep a CSV or PDF if you need the numbers as they appeared today. Shared links get a generic social preview.
+
+### Optional full-stack deployment
+
+The same repository also builds a standalone Cloudflare Worker at `dist/server/index.js`. To run that version, bind D1 as `DB` in Wrangler, apply the files in `drizzle/` in order with `wrangler d1 execute <database> --remote --file <sql-file>`, set any optional keys with `wrangler secret put`, then run `wrangler deploy`. That version serves its own UI and same-origin API, stores reports by ID, renders custom link previews and can collect contact details. The live GitHub Pages version never contacts it.
 
 ## Decisions
 
@@ -49,7 +55,7 @@ Open http://127.0.0.1:4281. Restart after edits. SQLite data stays under the ign
 2. Require review after text extraction. A guessed token count can move a bill by thousands of dollars.
 3. Compare switching with keeping difficult traffic on the original model. Only the cheaper plan contributes to the headline.
 4. Keep the optional contract separate. A team can see what it saves without agreeing to a purchase.
-5. Store settings separately from lead details so someone can share their numbers without sharing their email.
+5. Share just the settings needed to reproduce a quote. Job descriptions and email addresses stay out of the link.
 
 ## Further reading
 

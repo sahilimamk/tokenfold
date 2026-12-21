@@ -16,7 +16,7 @@ The first release served everything from a single Worker. That was a reasonable 
 
 The request to move the public experience to another host changed the decision. The calculator has no good reason to wait on a server while someone edits a token count. It already has the full price catalog and the arithmetic runs in the browser. GitHub Pages can serve all of that directly from the same repository as the tests.
 
-The trade-off shows up when someone shares the result. A static host sends the same initial HTML for every query string. A link unfurler cannot count on running the calculator. The app therefore offers a Pages link for readers and a server-rendered version for social cards. The existing database still holds the report. A new integration test checks that the Pages origin can create and read it and that an unrelated browser origin cannot submit it.
+The first move left a loose end. Opening a saved report still called the original server. The final Pages build puts the workload itself in the link, so a teammate can open it even after the original host goes away. All three sample links have regression tests. The cost is a longer URL and one generic preview image. A CSV keeps a copy of the actual quoted prices.
 
 ## 3. The intake prompt and its limits
 
@@ -40,4 +40,4 @@ The calculation is deliberately independent of the language model. Tests check t
 - **Code quality, 7/10.** Typed inputs, repeatable tests and an isolated pricing engine make changes reviewable, although the client still has a large event handler that would benefit from smaller modules.
 - **Design sense, 7/10.** The user can see the bill and its alternatives while changing a workload, and the mobile pass fixed a real comparison problem, but no independent usability session has tested the wording.
 - **Problem-solving, 7/10.** The engine reconciles overlapping discounts and the new host preserves saved reports, while an end-to-end provider test and a stronger solution for static link previews remain worthwhile.
-- **Product thinking, 5/10.** The estimate appears before the contact form and low savings get a candid warning, but the business case is still a hypothesis because none of the three required interviews has been documented.
+- **Product thinking, 5/10.** The estimate appears without signup and low savings get a candid warning, but the business case is still a hypothesis because none of the three required interviews has been documented.

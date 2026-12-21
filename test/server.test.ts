@@ -150,7 +150,7 @@ test("transactional email uses the saved URL and records acceptance", async (t) 
   );
   assert.equal(db.prepare("select sent from leads").get()?.sent, 1);
 });
-test("the Pages origin can save and reopen a report, but an unrelated origin cannot post", async () => {
+test("the optional server accepts same-origin reports and denies cross-origin writes", async () => {
   const { env } = context();
   const url = "https://audit.test/api/reports";
   const origin = "https://sahilimamk.github.io";
@@ -163,20 +163,15 @@ test("the Pages origin can save and reopen a report, but an unrelated origin can
           ? JSON.stringify({ lines: [example], commit: false })
           : undefined,
     });
-  const pre = await worker.fetch(request(origin, "OPTIONS"), env);
-  assert.equal(pre.status, 204);
-  assert.equal(pre.headers.get("access-control-allow-origin"), origin);
-  const made = await worker.fetch(request(origin, "POST"), env);
+  for (const method of ["OPTIONS", "POST"]) {
+    const denied = await worker.fetch(request(origin, method), env);
+    assert.equal(denied.status, 403);
+    assert.equal(denied.headers.get("access-control-allow-origin"), null);
+  }
+  const made = await worker.fetch(request(new URL(url).origin, "POST"), env);
   assert.equal(made.status, 201);
   const { id } = await made.json();
-  const saved = await worker.fetch(
-    new Request(url + "/" + id, { headers: { origin } }),
-    env,
-  );
+  const saved = await worker.fetch(new Request(url + "/" + id), env);
   assert.deepEqual(await saved.json(), { lines: [example], commit: false });
-  assert.equal(saved.headers.get("access-control-allow-origin"), origin);
-  assert.equal(
-    (await worker.fetch(request("https://other.example", "POST"), env)).status,
-    403,
-  );
+  assert.equal(saved.headers.get("access-control-allow-origin"), null);
 });

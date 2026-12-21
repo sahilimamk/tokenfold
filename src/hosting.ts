@@ -1,4 +1,2 @@
-// Only public endpoints belong here. API credentials are Worker bindings.
+// Canonical public URL for social previews. The calculator uses relative paths.
 export const home = "https://sahilimamk.github.io/tokenfold/";
-export const service =
-  "https://meterline-llm-cost-audit.distinctscone1024.chatgpt.site";

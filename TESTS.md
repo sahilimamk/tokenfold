@@ -32,4 +32,14 @@ Run `node test/server.test.ts` for this group.
 - Structured intake handles malformed JSON from a provider without retries.
 - Mocked provider response is reviewed as structured fields.
 - Transactional email uses the saved URL and records acceptance.
-- The Pages origin can save and reopen a report, but an unrelated origin cannot post.
+- The optional server accepts same-origin reports and denies cross-origin writes.
+
+## test/share.test.ts
+
+Run `node test/share.test.ts` for this group.
+
+- Eight workloads round-trip using only a URL fragment.
+- Shared links reject extra contact fields, free text and invalid workload values.
+- A broken, oversized or unknown report link does not open the default example.
+- All three original sample report links still open on Pages.
+- CSV exports a priced row for each workload, with monthly and annual savings.

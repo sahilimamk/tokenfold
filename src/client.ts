@@ -1,5 +1,6 @@
 import { quickFill } from "./quick-fill.ts";
-import { home, service } from "./hosting.ts";
+import { reportLink, readReport, reportCsv } from "./share.ts";
+declare const STATIC_BUILD: boolean;
 import {
   createElement,
   Plus,
@@ -73,35 +74,19 @@ const state = JSON.parse($("#state").textContent!) as {
   mail: boolean;
   report: Report | null;
 };
-const onPages = location.origin === new URL(home).origin;
-const apiBase = onPages ? service : location.origin;
-const startUrl = onPages ? home : "/";
-const savedId = onPages
-  ? new URLSearchParams(location.search).get("report")
-  : null;
-if (savedId) {
-  $("#app").textContent = "Opening your report…";
+const startUrl = STATIC_BUILD ? "./" : "/";
+if (STATIC_BUILD) {
+  state.ai = false;
+  state.mail = false;
+  window.addEventListener("hashchange", () => location.reload());
   try {
-    if (!/^[a-f0-9-]{36}$/.test(savedId)) throw Error();
-    const res = await fetch(apiBase + "/api/reports/" + savedId, {
-      signal: AbortSignal.timeout(10000),
-    });
-    state.report = reportSchema.parse(await res.json());
-    document.title = "Your cost report · Tokenfold";
+    state.report = readReport(new URL(location.href));
+    if (state.report) document.title = "Your cost report · Tokenfold";
   } catch {
     $("#app").innerHTML =
-      '<main class="wrap intro"><h1>We couldn’t open this report.</h1><a href="./">Start a new estimate</a></main>';
-    throw Error("Report unavailable");
+      '<main class="wrap intro"><h1>We couldn’t open this report.</h1><p>The link may be incomplete. Check that you copied the whole address.</p><a href="./">Start a new estimate</a></main>';
   }
 }
-if (onPages)
-  void fetch(apiBase + "/api/features")
-    .then((res) => res.json())
-    .then((v) => {
-      state.ai = v.ai === true;
-      state.mail = v.mail === true;
-    })
-    .catch(() => {});
 const shared = !!state.report;
 const STORE = "tokenfold.1";
 let report: Report = state.report ?? { lines: [{ ...example }], commit: false };
@@ -228,9 +213,9 @@ const infoText = {
 type Lever = keyof typeof labels;
 function boot() {
   $("#app").innerHTML =
-    `<header><nav class="wrap"><a href="${startUrl}" class="brand"><img src="${onPages ? "./" : "/"}icon.svg" width="34" height="34" alt="">Tokenfold</a><span class="by">by Meterline</span><div class="push"></div><button data-a="prices" class="plain">${ic(Table2, 16)}Price list</button><button data-a="guide" class="plain">${ic(BookOpen, 16)}How it works</button></nav></header>
+    `<header><nav class="wrap"><a href="${startUrl}" class="brand"><img src="${startUrl}icon.svg" width="34" height="34" alt="">Tokenfold</a><span class="by">by Meterline</span><div class="push"></div><button data-a="prices" class="plain">${ic(Table2, 16)}Price list</button><button data-a="guide" class="plain">${ic(BookOpen, 16)}How it works</button></nav></header>
  <main class="wrap"><div class="intro"><div><h1>${shared ? "Your monthly model bill" : "Where’s your API budget going?"}</h1><p>${shared ? "Here’s what changes if you switch models, reuse prompts or let some jobs wait." : "Start with a sample or enter your own numbers. See what each change would save."}</p></div>
- ${shared ? '<a class="button primary" href="' + (onPages || location.origin === service ? home : "/") + '">New estimate</a>' : '<label class="presets"><span>Try an example</span><span class="select"><select id="preset" aria-label="Try an example"><option value="">Choose a workload</option><option value="chat">Support chats</option><option value="tickets">Nightly ticket tags</option><option value="code">Code reviews</option></select>' + ic(ChevronDown, 16) + "</span></label>"}</div>
+ ${shared ? '<a class="button primary" href="' + startUrl + '">New estimate</a>' : '<label class="presets"><span>Try an example</span><span class="select"><select id="preset" aria-label="Try an example"><option value="">Choose a workload</option><option value="chat">Support chats</option><option value="tickets">Nightly ticket tags</option><option value="code">Code reviews</option></select>' + ic(ChevronDown, 16) + "</span></label>"}</div>
  <div class="grid"><section id="editor" class="panel"></section><section id="results" aria-label="Estimated savings" aria-live="polite"></section></div>
  <section id="comparison"></section>
  <footer><span>Tokenfold by Meterline</span><button class="plain" data-a="prices">Prices checked Dec 21, 2026</button><button class="plain" data-a="privacy">Privacy</button></footer></main>
@@ -284,7 +269,7 @@ function editor() {
  ${m.provider === "DeepSeek" ? '<label class="switch"><input name="offPeak" type="checkbox" ' + (l.offPeak ? "checked" : "") + ">Use DeepSeek off-peak prices " + inferred("offPeak") + "</label>" : ""}
  </fieldset></form>
  ${review ? '<div class="actions"><button class="primary" data-a="confirm">Confirm all workloads</button><button class="outline" data-a="discard">Discard</button></div>' : ""}
- <div class="fine">${ic(ShieldCheck, 16)} ${shared ? "Only workload settings are included in this link." : "Your numbers stay in this browser until you share or save."}</div>`;
+ <div class="fine">${ic(ShieldCheck, 16)} ${shared ? "Only workload settings are included in this link." : "Your numbers stay in this browser until you share them."}</div>`;
 }
 function results() {
   if (review || !valid) {
@@ -307,8 +292,9 @@ function results() {
     (k) => k !== "capacity" || report.commit,
   );
   const amount = (n: number) => cash(n, Math.abs(n) >= 10000 ? 0 : 2);
-  const cta =
-    r.saving > 1000
+  const cta = STATIC_BUILD
+    ? "Save report"
+    : r.saving > 1000
       ? "Request a Meterline call"
       : r.saving < 50
         ? "Get price alerts"
@@ -320,8 +306,8 @@ function results() {
  <div class="stack" role="img" aria-label="Proportion of savings by lever">${keys.map((k) => `<i class="${k}" style="width:${r.saving ? (100 * r.levers[k]) / r.saving : 0}%"></i>`).join("")}</div>
  ${keys.map((k) => `<div class="lever" title="${infoText[k]}"><i class="${k}"></i>${labels[k]}<b>${cash(r.levers[k])}</b></div>`).join("")}
  <label class="switch"><input type="checkbox" id="commit" ${report.commit ? "checked" : ""} ${shared ? "disabled" : ""}><span>Include Meterline’s 20% discount<small>Assumes a capacity commitment</small></span></label>
- ${r.saving < 50 ? '<p class="notice">The difference is under $50 a month. Keeping your setup may be worth more than the time it takes to switch.</p>' : r.saving > 1000 ? '<p class="notice">Saving over $1,000 a month? Review routing and capacity with Meterline.</p>' : ""}
- <div class="actions"><button data-a="save" class="primary">${ic(Mail, 17)}${cta}</button><button data-a="share" class="outline">${ic(Share2, 16)}Share</button></div>
+ ${r.saving < 50 ? '<p class="notice">The difference is under $50 a month. Keeping your setup may be worth more than the time it takes to switch.</p>' : r.saving > 1000 ? '<p class="notice">Try the proposed change on a week of real requests before moving all your traffic.</p>' : ""}
+ <div class="actions"><button data-a="save" class="primary">${ic(STATIC_BUILD ? FileDown : Mail, 17)}${cta}</button><button data-a="share" class="outline">${ic(Share2, 16)}Share</button></div>
  </div></div>`;
   $("#comparison").innerHTML =
     `<div class="sectionHead"><h2>What to try first</h2><div class="push"></div><button data-a="print" class="plain">${ic(FileDown, 16)}Print report</button></div>${r.rows
@@ -353,7 +339,8 @@ function toast(s: string) {
   timer = window.setTimeout(() => ($("#toast").textContent = ""), 3600);
 }
 async function post(path: string, data: unknown) {
-  const res = await fetch(apiBase + "/api/" + path, {
+  if (STATIC_BUILD) throw Error("Server features are disabled.");
+  const res = await fetch("/api/" + path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
@@ -365,19 +352,31 @@ async function post(path: string, data: unknown) {
   return out;
 }
 async function getLink() {
+  if (STATIC_BUILD) return reportLink(location.href, report);
   if (!cachedLink) {
     const snapshot = JSON.stringify(report);
     const { id } = await post("reports", report);
     if (snapshot !== JSON.stringify(report))
       throw Error("Inputs changed. Please try again.");
-    cachedLink = onPages
-      ? home + "?report=" + id
-      : location.origin + "/r/" + id;
+    cachedLink = location.origin + "/r/" + id;
   }
   return cachedLink;
 }
 function linkBox(url: string) {
-  return `<label>Public report link<input readonly id="link" value="${html(url)}"></label><button class="primary" data-a="copy">${ic(Copy, 16)}Copy link</button>${onPages ? `<p><a href="${service}/r/${new URL(url).searchParams.get("report")}" target="_blank" rel="noopener">Open the version with a social preview</a></p>` : ""}`;
+  return `<label>Report link<input readonly id="link" value="${html(url)}"></label><button class="primary" data-a="copy">${ic(Copy, 16)}Copy link</button>`;
+}
+function downloadReport() {
+  const file = new Blob([reportCsv(report)], {
+    type: "text/csv;charset=utf-8",
+  });
+  const url = URL.createObjectURL(file);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "tokenfold-report.csv";
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 function lead() {
   const saving = analyze(report).saving;
@@ -465,16 +464,36 @@ document.addEventListener("click", async (e) => {
     case "privacy":
       modal(
         "Privacy",
-        `<p>Manual edits are saved in this browser. AI extraction, when enabled, sends your description to Groq. Leave out secrets and personal data.</p><p>Sharing or saving stores a public snapshot. Anyone with the link can see your model choices, usage and savings. The public page excludes your email, company and free text. Optional contact details are stored separately.</p>`,
+        STATIC_BUILD
+          ? `<p>Tokenfold calculates costs and reads job descriptions in your browser. Your last estimate stays on this device. You can clear it by removing this site’s browser data.</p><p>A shared link contains your model choices and usage. Anyone with the link can read them. It leaves out the description you typed. Saving a file keeps a copy on your device.</p>`
+          : `<p>Manual edits are saved in this browser. AI extraction, when enabled, sends your description to Groq. Leave out secrets and personal data.</p><p>Sharing or saving stores a public snapshot. Anyone with the link can see your model choices, usage and savings. The public page excludes your email, company and free text. Optional contact details are stored separately.</p>`,
       );
       return;
     case "print":
+      close();
       window.print();
       return;
+    case "download":
+      downloadReport();
+      close();
+      return;
     case "save":
-      lead();
+      if (STATIC_BUILD) {
+        modal(
+          "Save your report",
+          `<p>Download the numbers for each workload, or choose “Save as PDF” in the print window to keep the charts and recommendations.</p><div class="actions"><button class="primary" data-a="download">${ic(FileDown, 17)}Download CSV</button><button class="outline" data-a="print">Print / PDF</button></div>`,
+        );
+      } else lead();
       return;
     case "share":
+      if (STATIC_BUILD) {
+        modal(
+          "Share report",
+          "<p>Anyone with this link can see your models, usage and estimated savings. It leaves out the description you typed.</p>" +
+            linkBox(await getLink()),
+        );
+        return;
+      }
       modal(
         "Share report",
         '<p>Anyone with the link can see the models, volumes and estimates. No email or company details appear.</p><button class="primary" data-a="create">Create or view link</button>',
@@ -593,9 +612,10 @@ document.addEventListener("submit", async (e) => {
   btn.disabled = true;
   if (f.id === "intake") {
     try {
-      const out = state.ai
-        ? intakeSchema.parse(await post("intake", input))
-        : quickFill(String(input.text));
+      const out =
+        !STATIC_BUILD && state.ai
+          ? intakeSchema.parse(await post("intake", input))
+          : quickFill(String(input.text));
       isExample = false;
       backup = structuredClone(report);
       flags = out.lines.map((l) => l.inferred);
@@ -616,15 +636,13 @@ document.addEventListener("submit", async (e) => {
     mode = "manual";
     editor();
     results();
-  } else if (f.id === "lead") {
+  } else if (!STATIC_BUILD && f.id === "lead") {
     try {
       const url = await getLink();
       const out = await post("leads", {
         intent: "report",
         ...input,
-        id:
-          new URL(url).searchParams.get("report") ??
-          new URL(url).pathname.split("/").pop(),
+        id: new URL(url).pathname.split("/").pop(),
       });
       modal(
         "Report saved",
@@ -642,4 +660,4 @@ document.addEventListener("submit", async (e) => {
     }
   }
 });
-boot();
+if (!$("#app").hasChildNodes()) boot();
