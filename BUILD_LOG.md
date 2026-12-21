@@ -39,10 +39,10 @@
 
 ## Day 6 — 2026-12-21
 **Hours worked:** Unrecorded  
-**Shipped today:** Recovered the December 16 setup record and prepared this retrospective log.  
-**Learned:** The earlier setup has no recorded Git commits or saved Site versions.  
-**Stuck on:** The available records cannot establish five distinct commit days.  
-**Tomorrow:** Preserve actual dates and keep any later work separate from the six-day window.
+**Shipped today:** Built Tokenfold, including the editor, cost engine, saved reports, preview cards, tests, docs and CI. Published the code, deployed the Worker and added the GitHub Pages frontend.  
+**Learned:** Adding two discounts to the same list price would overstate savings. The batch line counts only the extra reduction. On mobile the model names needed a full row.  
+**Stuck on:** No live Groq or Resend credentials and no interview notes. The repository has one actual commit date.  
+**Tomorrow:** Run a provider-backed intake test and collect real feedback before treating the tier choices as validated.
 
 ## Illustrative schedule only
 
