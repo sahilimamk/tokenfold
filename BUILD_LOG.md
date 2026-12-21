@@ -39,7 +39,7 @@
 
 ## Day 6 — 2026-12-21
 **Hours worked:** Unrecorded  
-**Shipped today:** Built Tokenfold, including the editor, cost engine, saved reports, preview cards, tests, docs and CI. Published the code and first deployed a Worker. Moved the full public calculator to GitHub Pages, kept the three sample links working and added CSV export. The server build remains available separately.<br>
+**Shipped today:** Built Tokenfold, including the editor, cost engine, saved reports, preview cards, tests, docs and CI. Published the code and first deployed a Worker. Published the calculator on Render, kept the original GitHub Pages links working and added CSV export. The server build remains available separately.<br>
 **Learned:** Adding two discounts to the same list price would overstate savings. The batch line counts only the extra reduction. On mobile the model names needed a full row.  
 **Stuck on:** No live Groq or Resend credentials and no interview notes. The repository has one actual commit date.  
 **Tomorrow:** Run a provider-backed intake test and collect real feedback before treating the tier choices as validated.

@@ -14,7 +14,7 @@ flowchart LR
   I --> E
 ```
 
-GitHub Pages serves the complete calculator, price catalog, font and icons. Esbuild removes network calls from the static client. The build checks for API requests and a content security policy disables outbound connections. Ordinary links to provider documentation open only on request.
+Render serves the calculator, price catalog, font and icons. GitHub Pages serves a second copy so existing bookmarks still work. Esbuild removes network calls from the static client. The build checks for API requests and a content security policy disables outbound connections. Ordinary links to provider documentation open only on request.
 
 The browser keeps up to eight accepted workloads in local storage. Quick fill recognizes common counts and task names, flags defaults and asks the reader to check them before showing a result. If it cannot find a volume, the previous estimate survives.
 

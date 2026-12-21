@@ -10,8 +10,9 @@ for (const file of readdirSync(folder))
   if (/^app(?:\.[a-f\d]{12})?\.(js|css)$/.test(file))
     unlinkSync(folder + "/" + file);
 
-// Render the shell and assets in-process at build time. Only files go to Pages.
-const origin = new URL(home).origin;
+// Render the shell and assets in-process at build time. Only static files are published.
+const publicUrl = new URL(process.env.RENDER_EXTERNAL_URL || home);
+const origin = publicUrl.origin;
 const get = (path) => worker.fetch(new Request(new URL(path, origin)), {});
 const csp =
   "default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'";
@@ -23,7 +24,7 @@ html = html
   )
   .replaceAll('href="/', 'href="./')
   .replaceAll('src="/', 'src="./')
-  .replaceAll(origin + "/", home);
+  .replaceAll(origin + "/", publicUrl.href);
 
 const client = await build({
   entryPoints: ["src/client.ts"],

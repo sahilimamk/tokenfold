@@ -16,7 +16,7 @@ The first release served everything from a single Worker. That was a reasonable 
 
 The request to move the public experience to another host changed the decision. The calculator has no good reason to wait on a server while someone edits a token count. It already has the full price catalog and the arithmetic runs in the browser. GitHub Pages can serve all of that directly from the same repository as the tests.
 
-The first move left a loose end. Opening a saved report still called the original server. The final Pages build puts the workload itself in the link, so a teammate can open it even after the original host goes away. All three sample links have regression tests. The cost is a longer URL and one generic preview image. A CSV keeps a copy of the actual quoted prices.
+The first move left a loose end. Opening a saved report still called the original server. The static build on Render and GitHub Pages puts the workload itself in the link, so a teammate can open it even after the original host goes away. All three sample links have regression tests. The cost is a longer URL and one generic preview image. A CSV keeps a copy of the actual quoted prices.
 
 ## 3. The intake prompt and its limits
 
