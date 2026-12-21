@@ -132,3 +132,25 @@ test("public schema excludes contact details and free text", () => {
       false,
     );
 });
+
+import { quickFill } from "../src/quick-fill.ts";
+test("local fill splits support and overnight work and labels missing token counts", () => {
+  const { lines } = quickFill(
+    "We run 40k support chats a month with Claude Sonnet, plus a nightly job tagging 200k tickets.",
+  );
+  assert.equal(lines.length, 2);
+  assert.equal(lines[0].requests, 40000);
+  assert.equal(lines[0].model, "sonnet");
+  assert.ok(lines[0].inferred.includes("input"));
+  assert.equal(lines[1].batch, 100);
+  assert.equal(lines[1].task, "Classification / extraction");
+});
+test("local fill handles daily usage and rejects descriptions without a volume", () => {
+  const { lines } = quickFill(
+    "2,500 calls per day, 800 input tokens, 90 output tokens",
+  );
+  assert.equal(lines[0].requests, 75000);
+  assert.equal(lines[0].input, 800);
+  assert.equal(lines[0].output, 90);
+  assert.throws(() => quickFill("we run a chatbot"));
+});

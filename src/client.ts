@@ -1,3 +1,4 @@
+import { quickFill } from "./quick-fill.ts";
 import { home, service } from "./hosting.ts";
 import {
   createElement,
@@ -266,7 +267,7 @@ function editor() {
   $("#editor").innerHTML =
     `<div class="sectionHead"><h2>${shared ? "Workload details" : "Your workload"}</h2>${!shared && isExample ? '<span class="tag">Example</span>' : ""}<div class="push"></div>${!shared ? '<button class="add" data-a="add" ' + (report.lines.length >= 8 ? "disabled" : "") + ">" + ic(Plus, 16) + "Add workload</button>" : ""}</div>
  ${!shared ? `<div class="tabs"><button data-a="manual" aria-pressed="${mode === "manual"}">${ic(SlidersHorizontal, 16)}Enter numbers</button><button data-a="ai" aria-pressed="${mode === "ai"}">${ic(MessageSquareText, 16)}Describe the job</button></div>` : ""}
- ${mode === "ai" ? `<form id="intake"><label>Describe your monthly usage<textarea name="text" minlength="8" maxlength="1500" required placeholder="We run 40k support chats a month with Claude Sonnet, plus a nightly job tagging 200k tickets…">${html(draft)}</textarea></label><p class="muted">Leave out private data. Review all inferred values before using them.</p><button class="primary">${ic(MessageSquareText)}Extract workloads</button></form>` : ""}
+ ${mode === "ai" ? `<form id="intake"><label>Describe your monthly usage<textarea name="text" minlength="8" maxlength="1500" required placeholder="We run 40k support chats a month with Claude Sonnet, plus a nightly job tagging 200k tickets…">${html(draft)}</textarea></label><p class="muted">${state.ai ? "Leave out private data. Your description will be sent to Groq." : "We’ll ask you to check the numbers before calculating."}</p><button class="primary">${ic(MessageSquareText)}Review the numbers</button></form>` : ""}
  ${notice ? '<p role="status" class="notice">' + html(notice) + "</p>" : ""}
  ${report.lines.length > 1 ? `<div class="lines">${report.lines.map((x, i) => `<button data-a="line" data-i="${i}" aria-pressed="${selected === i}">${i + 1}. ${x.task.split(" /")[0]}</button>`).join("")}${shared ? "" : '<button class="square" aria-label="Delete selected workload" data-a="delete">' + ic(Trash2, 16) + "</button>"}</div>` : ""}
  <form id="line"><fieldset ${shared ? "disabled" : ""}>
@@ -278,12 +279,12 @@ function editor() {
    true,
  )}</div>
  <div class="three">${input("requests", "Requests / month", 1e9)}${input("input", "Input tokens", 100000)}${input("output", "Output tokens", 8192)}</div>
- <div class="two">${select("task", "Task type", [...tasks], l.task)}${select("quality", "How much quality do you need?", [...requirements].reverse(), l.quality)}</div>
+ <div class="two">${select("task", "Task type", [...tasks], l.task)}${select("quality", "Quality target", [...requirements].reverse(), l.quality)}</div>
  <div class="sliders">${range("prefix", "How much of each prompt repeats?", "Count instructions and context you send every time.")}${range("batch", "What can wait until tomorrow?", "Nightly jobs often qualify for lower batch rates.")}</div>
  ${m.provider === "DeepSeek" ? '<label class="switch"><input name="offPeak" type="checkbox" ' + (l.offPeak ? "checked" : "") + ">Use DeepSeek off-peak prices " + inferred("offPeak") + "</label>" : ""}
  </fieldset></form>
  ${review ? '<div class="actions"><button class="primary" data-a="confirm">Confirm all workloads</button><button class="outline" data-a="discard">Discard</button></div>' : ""}
- <div class="fine">${ic(ShieldCheck, 16)} ${shared ? "Only workload settings are included in this link." : "Enter numberss stay here until you share or save."}</div>`;
+ <div class="fine">${ic(ShieldCheck, 16)} ${shared ? "Only workload settings are included in this link." : "Your numbers stay in this browser until you share or save."}</div>`;
 }
 function results() {
   if (review || !valid) {
@@ -313,7 +314,7 @@ function results() {
         ? "Get price alerts"
         : "Save report";
   $("#results").innerHTML = `<div class="panel summary"><div class="hero">
- <div class="eyebrow">You could save each month</div><div class="bigrow"><strong>${amount(r.saving)}</strong><span class="badge">${ic(ArrowDownRight, 17)}${pct.toFixed(1)}%</span></div><div class="perYear">${amount(r.annual)} <span>over a year</span></div>
+ <div class="eyebrow">Estimated monthly savings</div><div class="bigrow"><strong>${amount(r.saving)}</strong><span class="badge">${ic(ArrowDownRight, 17)}${pct.toFixed(1)}%</span></div><div class="perYear">${amount(r.annual)} <span>over a year</span></div>
  <div class="numbers"><div>Today’s bill<b>${amount(r.before)}</b></div><div>With changes<b>${amount(r.after)}</b></div></div></div>
  <div class="breakdown">${r.rows.some((x) => x.needsUpgrade) ? '<p class="notice">One of your models falls short of the quality you picked. Its estimate only includes discounts on your current setup.</p>' : ""}<div class="sectionHead"><h2>Where the savings come from</h2><div class="push"></div><button class="square" data-a="guide" aria-label="How savings are calculated">${ic(Info, 17)}</button></div>
  <div class="stack" role="img" aria-label="Proportion of savings by lever">${keys.map((k) => `<i class="${k}" style="width:${r.saving ? (100 * r.levers[k]) / r.saving : 0}%"></i>`).join("")}</div>
@@ -412,7 +413,7 @@ document.addEventListener("click", async (e) => {
       mode = "ai";
       notice = state.ai
         ? ""
-        : "AI is offline. You can still edit every field below.";
+        : "Quick fill runs in this browser. Use one line per job and include a count, like 40k chats a month.";
       break;
     case "line":
       selected = Number(btn.dataset.i);
@@ -592,7 +593,10 @@ document.addEventListener("submit", async (e) => {
   btn.disabled = true;
   if (f.id === "intake") {
     try {
-      const out = intakeSchema.parse(await post("intake", input));
+      const out = state.ai
+        ? intakeSchema.parse(await post("intake", input))
+        : quickFill(String(input.text));
+      isExample = false;
       backup = structuredClone(report);
       flags = out.lines.map((l) => l.inferred);
       report = {
@@ -602,7 +606,7 @@ document.addEventListener("submit", async (e) => {
       selected = 0;
       review = true;
       valid = true;
-      notice = "Check the guesses before using these numbers.";
+      notice = "Check the fields marked “Inferred” before you calculate.";
     } catch (e) {
       notice =
         e instanceof Error && e.message.length < 110
