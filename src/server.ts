@@ -165,12 +165,12 @@ async function api(req: Request, env: Env, url: URL) {
   }
 }
 const brand =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#5345ea"/><path fill="white" d="M6 9h24l-4 6H10zm6 9h12l-6 10z"/></svg>';
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><rect width="36" height="36" rx="7" fill="#165746"/><path fill="#f2f4c1" d="M6 8h24l-4 6H10zm7 9h10l-5 12z"/></svg>';
 function page(url: URL, report: Report | null, env: Env) {
   const total = report ? analyze(report).saving : 0;
   const title = report
     ? "$" + total.toFixed(2) + " monthly savings · Tokenfold"
-    : "Tokenfold · LLM cost optimizer";
+    : "Tokenfold · What could you save on your model bill?";
   const meta =
     "Compare model prices, prompt caching and batch discounts for your LLM workload.";
   const image = url.origin + (report ? url.pathname : "") + "/card.png";
@@ -225,7 +225,19 @@ export default {
     try {
       const url = new URL(req.url),
         p = url.pathname;
-      if (req.method === "POST") return await api(req, env, url);
+      if (p.startsWith("/api/")) {
+        if (req.method === "OPTIONS")
+          return fail("Cross-origin access is disabled.", 403);
+        if (req.method === "POST") return await api(req, env, url);
+        const id = p.match(/^\/api\/reports\/([a-f0-9-]{36})$/)?.[1];
+        if (req.method === "GET" && id) {
+          const record = await lookup(env, id);
+          return record
+            ? json(record)
+            : fail("That report was not found.", 404);
+        }
+        return fail("Not found", 404);
+      }
       if (!["GET", "HEAD"].includes(req.method))
         return fail("Method not allowed", 405);
       if (p === "/app.js") return asset(CLIENT_JS, "text/javascript");
@@ -237,7 +249,7 @@ export default {
         );
       if (p === "/icon.svg") return asset(brand, "image/svg+xml");
       if (p === "/") return page(url, null, env);
-      if (p === "/card.png") return asset(new Uint8Array(png(0)), "image/png");
+      if (p === "/card.png") return asset(new Uint8Array(png()), "image/png");
       const match = p.match(/^\/r\/([a-f0-9-]{36})(\/card\.png)?$/);
       if (match) {
         const report = await lookup(env, match[1]);

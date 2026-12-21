@@ -12,6 +12,7 @@ const client = await build({
   ...base,
   entryPoints: ["src/client.ts"],
   write: false,
+  define: { STATIC_BUILD: "false" },
 });
 const define = {
   CLIENT_JS: JSON.stringify(client.outputFiles[0].text),

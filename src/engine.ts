@@ -81,12 +81,12 @@ export function analyzeLine(l: Line, commit = false) {
   const cost = scenario.cost - levers.capacity;
   const needsUpgrade = current.ranks[task] < floor && !switchModel;
   const reason = route
-    ? "Keep the original for harder cases and test the easy split on labelled examples."
+    ? "Keep the tricky cases on your current model. Try the cheaper one on requests you can check automatically."
     : switchModel
-      ? "Lowest estimated cost at your chosen quality floor. Test it on real examples first."
+      ? "This is the lowest monthly bill among the models that meet your quality setting."
       : needsUpgrade
-        ? "Your current model is below the selected tier. No qualifying switch saves money."
-        : "No qualifying model costs less after discounts. Keep your current model.";
+        ? "Your current model falls below the tier you picked. Moving up would cost more."
+        : "Keep this model. After discounts, switching wouldn’t lower your bill.";
   return {
     line: l,
     current,

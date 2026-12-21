@@ -1,5 +1,8 @@
 import { z } from "zod";
 import { catalog, tasks, requirements } from "./catalog.ts";
+// Avoid the dynamic code probe in browsers with a strict script policy.
+z.config({ jitless: true });
+
 export const fields = [
   "model",
   "requests",

@@ -42,7 +42,7 @@ const glyphs: Record<string, string> = {
   ".": "00000000000606",
   "/": "01010204081010",
 };
-export function png(saving: number) {
+export function png(saving?: number) {
   const width = 1200,
     height = 630,
     data = new Uint8Array(width * height * 3);
@@ -56,7 +56,7 @@ export function png(saving: number) {
       }
   }
   const white = [255, 255, 255],
-    mint = [159, 250, 206];
+    mint = [205, 240, 167];
   function label(str: string, y: number, size: number, color = white) {
     let x = 78;
     for (const c of str) {
@@ -69,18 +69,23 @@ export function png(saving: number) {
       x += size * 6;
     }
   }
-  rect(0, 0, width, height, [35, 33, 98]);
+  rect(0, 0, width, height, [21, 63, 53]);
   for (let i = 0; i < 12; i++)
-    rect(800 + i * 32, 60, 18, 12 + i * 8, [108, 102, 242]);
+    rect(800 + i * 32, 60, 18, 12 + i * 8, [90, 153, 112]);
   label("TOKENFOLD", 68, 8);
-  label("ESTIMATED MONTHLY SAVINGS", 214, 5, mint);
-  const amount =
-    "$" +
-    saving.toLocaleString("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-  label(amount, 302, Math.min(22, Math.floor(1044 / amount.length / 6)));
+  if (saving === undefined) {
+    label("COMPARE MODELS AND DISCOUNTS", 214, 5, mint);
+    label("YOUR API BILL", 302, 13);
+  } else {
+    label("ESTIMATED MONTHLY SAVINGS", 214, 5, mint);
+    const amount =
+      "$" +
+      saving.toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+    label(amount, 302, Math.min(22, Math.floor(1044 / amount.length / 6)));
+  }
   label("LLM COST AUDIT  /  METERLINE", 538, 5);
   return encode({ width, height, data, channels: 3 });
 }
