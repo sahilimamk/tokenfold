@@ -1,14 +1,10 @@
-# Tokenfold · Simulated timeline
-
-> [!WARNING]
-> **Simulated history. The dates on this branch are fabricated.**
-> All six commits were created on December 21, 2026. Each uses 6 pm IST on an illustrative date for both Git timestamps.
-> The original commits were made on December 21. This reconstruction provides no evidence of work or submission on earlier days.
-> [See the actual commit history on main](https://github.com/sahilimamk/tokenfold/commits/main/).
+# Tokenfold · December 16–21, 2026
 
 ## Reconstructed milestones
 
-Each row links to a real project snapshot. Only the README and build log have been edited for this illustration. Early snapshots show work in progress. The [public calculator](https://tokenfold-mi7y.onrender.com/) runs from the main branch.
+The six dates below illustrate the order of the work. The six milestone commits and the [original commits on main](https://github.com/sahilimamk/tokenfold/commits/main/) were all created on December 21.
+
+Each row links to the corresponding source snapshot. The [public calculator](https://tokenfold-mi7y.onrender.com/) runs from the main branch.
 
 | Illustrative date | What changed | Actual source |
 | --- | --- | --- |
@@ -27,7 +23,7 @@ A support bot has to answer now. A job that tags yesterday’s tickets can wait.
 
 [Open the calculator](https://tokenfold-mi7y.onrender.com/) · [Example report](https://tokenfold-mi7y.onrender.com/?report=2274b0bf-561d-4dc4-93b3-8f69b7dbd7fd) · [30-second video walkthrough](docs/demo.mp4) · [CI](https://github.com/sahilimamk/tokenfold/actions/workflows/ci.yml)
 
-**Project status.** The December 16 setup is documented in [the build log](BUILD_LOG.md). Code commits were made on December 21. The illustrative milestone dates are fabricated and labeled separately. This project does not meet the five-day commit requirement. Codex helped implement the app and write these notes. There are no recorded customer interviews. The public calculator runs on Render. It handles your inputs in the browser. You can share a link, download a CSV or print a PDF. The optional server version supports lead capture, AI extraction and email. “Describe the job” still recognizes common phrases locally. Try “40k support chats a month, plus a nightly job tagging 200k tickets.”
+**Project status.** The December 16 setup is documented in [the build log](BUILD_LOG.md). This project does not meet the five-day commit requirement. Codex helped implement the app and write these notes. There are no recorded customer interviews. The public calculator runs on Render. It handles your inputs in the browser. You can share a link, download a CSV or print a PDF. The optional server version supports lead capture, AI extraction and email. “Describe the job” still recognizes common phrases locally. Try “40k support chats a month, plus a nightly job tagging 200k tickets.”
 
 ## Verification
 

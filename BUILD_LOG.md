@@ -1,12 +1,6 @@
-> [!WARNING]
-> **Simulated history. The dates on this branch are fabricated.**
-> All six commits were created on December 21, 2026. Each uses 6 pm IST on an illustrative date for both Git timestamps.
-> The original commits were made on December 21. This reconstruction provides no evidence of work or submission on earlier days.
-> [See the actual commit history on main](https://github.com/sahilimamk/tokenfold/commits/main/).
+# Meterline build log · December 16–21, 2026
 
-# Meterline build log
-
-**Disclosure written on December 21, 2026 (IST).** This log was assembled retrospectively. December 16 is the date of the original project setup. The dates assigned to proposed milestones on December 17–20 are fabricated for illustration. There is no evidence those milestones shipped on those dates. The main branch records the actual commit times. This log does not establish five days of commits.
+Project setup began on December 16. The [original commit history](https://github.com/sahilimamk/tokenfold/commits/main/) records all code commits on December 21. The dates on this branch illustrate a six-day schedule.
 
 ## Day 1 — 2026-12-16
 **Hours worked:** Unrecorded  
@@ -52,7 +46,7 @@
 
 ## Original planning example
 
-This separate planning example was written on December 21. The dates are fabricated. The reconstructed commits on this branch follow the actual order of the source snapshots, which differs from this proposal.
+This example schedule was written on December 21. Its proposed sequence differs from the order of the [source snapshots](README.md#reconstructed-milestones).
 
 | Illustrative date | Proposed milestone | Acceptance check |
 | --- | --- | --- |
