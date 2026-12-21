@@ -1,3 +1,4 @@
+import { home } from "./hosting.ts";
 import { z } from "zod";
 import { reportSchema, leadSchema, type Report } from "./schema.ts";
 import { analyze } from "./engine.ts";
@@ -64,7 +65,11 @@ async function api(req: Request, env: Env, url: URL) {
   const path = url.pathname;
   if (!["/api/reports", "/api/leads", "/api/intake"].includes(path))
     return fail("Not found", 404);
-  if (req.headers.has("origin") && req.headers.get("origin") !== url.origin)
+  if (
+    req.headers.has("origin") &&
+    req.headers.get("origin") !== url.origin &&
+    req.headers.get("origin") !== new URL(home).origin
+  )
     return fail("Please use this site directly.", 403);
   const ip = req.headers.get("cf-connecting-ip") ?? "local";
   const key = new Uint8Array(
@@ -165,12 +170,12 @@ async function api(req: Request, env: Env, url: URL) {
   }
 }
 const brand =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#5345ea"/><path fill="white" d="M6 9h24l-4 6H10zm6 9h12l-6 10z"/></svg>';
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><rect width="36" height="36" rx="7" fill="#165746"/><path fill="#f2f4c1" d="M6 8h24l-4 6H10zm7 9h10l-5 12z"/></svg>';
 function page(url: URL, report: Report | null, env: Env) {
   const total = report ? analyze(report).saving : 0;
   const title = report
     ? "$" + total.toFixed(2) + " monthly savings · Tokenfold"
-    : "Tokenfold · LLM cost optimizer";
+    : "Tokenfold · What could you save on your model bill?";
   const meta =
     "Compare model prices, prompt caching and batch discounts for your LLM workload.";
   const image = url.origin + (report ? url.pathname : "") + "/card.png";
@@ -225,7 +230,42 @@ export default {
     try {
       const url = new URL(req.url),
         p = url.pathname;
-      if (req.method === "POST") return await api(req, env, url);
+      if (p.startsWith("/api/")) {
+        const pages = new URL(home).origin;
+        const allow = req.headers.get("origin") === pages;
+        const headers = {
+          "Access-Control-Allow-Origin": pages,
+          "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type",
+          Vary: "Origin",
+        };
+        if (req.method === "OPTIONS")
+          return new Response(null, {
+            status: allow ? 204 : 403,
+            headers: allow ? headers : {},
+          });
+        const id = p.match(/^\/api\/reports\/([a-f0-9-]{36})$/)?.[1];
+        let response: Response;
+        if (req.method === "GET" && id) {
+          const record = await lookup(env, id);
+          response = record
+            ? json(record)
+            : fail("That report was not found.", 404);
+        } else if (req.method === "GET" && p === "/api/features") {
+          response = json({
+            ai: !!env.GROQ_API_KEY,
+            mail: !!env.RESEND_API_KEY && !!env.REPORT_FROM,
+          });
+        } else
+          response =
+            req.method === "POST"
+              ? await api(req, env, url)
+              : fail("Not found", 404);
+        if (allow)
+          for (const [name, value] of Object.entries(headers))
+            response.headers.set(name, value);
+        return response;
+      }
       if (!["GET", "HEAD"].includes(req.method))
         return fail("Method not allowed", 405);
       if (p === "/app.js") return asset(CLIENT_JS, "text/javascript");

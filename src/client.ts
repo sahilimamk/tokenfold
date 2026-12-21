@@ -1,9 +1,10 @@
+import { home, service } from "./hosting.ts";
 import {
   createElement,
   Plus,
   BookOpen,
   SlidersHorizontal,
-  Sparkles,
+  MessageSquareText,
   Share2,
   Mail,
   ChevronDown,
@@ -18,7 +19,6 @@ import {
   BadgePercent,
   Info,
   X,
-  RotateCcw,
   Calculator,
   FileDown,
   Table2,
@@ -72,6 +72,35 @@ const state = JSON.parse($("#state").textContent!) as {
   mail: boolean;
   report: Report | null;
 };
+const onPages = location.origin === new URL(home).origin;
+const apiBase = onPages ? service : location.origin;
+const startUrl = onPages ? home : "/";
+const savedId = onPages
+  ? new URLSearchParams(location.search).get("report")
+  : null;
+if (savedId) {
+  $("#app").textContent = "Opening your report…";
+  try {
+    if (!/^[a-f0-9-]{36}$/.test(savedId)) throw Error();
+    const res = await fetch(apiBase + "/api/reports/" + savedId, {
+      signal: AbortSignal.timeout(10000),
+    });
+    state.report = reportSchema.parse(await res.json());
+    document.title = "Your cost report · Tokenfold";
+  } catch {
+    $("#app").innerHTML =
+      '<main class="wrap intro"><h1>We couldn’t open this report.</h1><a href="./">Start a new estimate</a></main>';
+    throw Error("Report unavailable");
+  }
+}
+if (onPages)
+  void fetch(apiBase + "/api/features")
+    .then((res) => res.json())
+    .then((v) => {
+      state.ai = v.ai === true;
+      state.mail = v.mail === true;
+    })
+    .catch(() => {});
 const shared = !!state.report;
 const STORE = "tokenfold.1";
 let report: Report = state.report ?? { lines: [{ ...example }], commit: false };
@@ -133,23 +162,45 @@ function tradeOff(id: string, task: Line["task"]) {
     "Check " + taskCheck + " and prefix reuse above " + num(m.min) + " tokens."
   );
 }
-const waves = Array.from(
-  { length: 26 },
-  (_, i) =>
-    '<path d="M -15 ' +
-    (152 + i * 4) +
-    " C 80 " +
-    (160 + i * 4) +
-    " 96 " +
-    (10 + i * 6) +
-    " 184 " +
-    (45 + i * 3) +
-    " S 260 " +
-    (44 + i * 5) +
-    " 330 " +
-    (-36 + i * 5) +
-    '"/>',
-).join("");
+const examples: Record<string, Line> = {
+  chat: example,
+  tickets: {
+    ...example,
+    model: "terra",
+    task: "Classification / extraction",
+    requests: 200000,
+    input: 850,
+    output: 22,
+    prefix: 25,
+    batch: 100,
+  },
+  code: {
+    ...example,
+    model: "astra",
+    task: "Code generation",
+    quality: "Must stay frontier",
+    requests: 12000,
+    input: 7000,
+    output: 1100,
+    prefix: 65,
+    batch: 15,
+  },
+};
+function checkFor(task: Line["task"]) {
+  return {
+    Chat: "Replay a few angry customer chats. Does the bot still know when to hand off to a person?",
+    "Classification / extraction":
+      "Start with the rarest ticket tags. A high overall score can hide the labels you miss.",
+    Summarisation:
+      "Compare names, dates and exceptions in the summaries against the original notes.",
+    "Code generation":
+      "Run the same failing tests on both answers and compare which fixes pass.",
+    "RAG / Q&A":
+      "Open the cited pages. Check that they actually support each answer.",
+    "Agentic / multi-step":
+      "Trace a failed tool call. Can the cheaper model recover without repeating the action?",
+  }[task];
+}
 const iconMap = {
   model: Layers3,
   routing: Network,
@@ -159,7 +210,7 @@ const iconMap = {
 };
 const labels = {
   model: "Model switch",
-  routing: "Smart routing",
+  routing: "Routing easier requests",
   cache: "Prompt caching",
   batch: "Batch pricing",
   capacity: "Committed capacity",
@@ -176,9 +227,9 @@ const infoText = {
 type Lever = keyof typeof labels;
 function boot() {
   $("#app").innerHTML =
-    `<header><nav class="wrap"><a href="/" class="brand"><img src="/icon.svg" width="34" height="34" alt="">Tokenfold</a><span class="by">by Meterline</span><div class="push"></div><button data-a="prices" class="plain">${ic(Table2, 16)}Model prices</button><button data-a="guide" class="plain">${ic(BookOpen, 16)}How it works</button></nav></header>
- <main class="wrap"><div class="intro"><div><h1>${shared ? "LLM cost report" : "LLM cost optimizer"}</h1><p>${shared ? "A shared estimate using published text token prices." : "Compare models and see how much you could save on your API bill."}</p></div>
- ${shared ? '<a class="button primary" href="/">New audit</a>' : '<button class="plain reset" data-a="example">' + ic(RotateCcw, 16) + "Reset example</button>"}</div>
+    `<header><nav class="wrap"><a href="${startUrl}" class="brand"><img src="${onPages ? "./" : "/"}icon.svg" width="34" height="34" alt="">Tokenfold</a><span class="by">by Meterline</span><div class="push"></div><button data-a="prices" class="plain">${ic(Table2, 16)}Price list</button><button data-a="guide" class="plain">${ic(BookOpen, 16)}How it works</button></nav></header>
+ <main class="wrap"><div class="intro"><div><h1>${shared ? "Your monthly model bill" : "Where’s your API budget going?"}</h1><p>${shared ? "Here’s what changes if you switch models, reuse prompts or let some jobs wait." : "Start with a sample or enter your own numbers. See what each change would save."}</p></div>
+ ${shared ? '<a class="button primary" href="' + (onPages || location.origin === service ? home : "/") + '">New estimate</a>' : '<label class="presets"><span>Try an example</span><span class="select"><select id="preset" aria-label="Try an example"><option value="">Choose a workload</option><option value="chat">Support chats</option><option value="tickets">Nightly ticket tags</option><option value="code">Code reviews</option></select>' + ic(ChevronDown, 16) + "</span></label>"}</div>
  <div class="grid"><section id="editor" class="panel"></section><section id="results" aria-label="Estimated savings" aria-live="polite"></section></div>
  <section id="comparison"></section>
  <footer><span>Tokenfold by Meterline</span><button class="plain" data-a="prices">Prices checked Dec 21, 2026</button><button class="plain" data-a="privacy">Privacy</button></footer></main>
@@ -214,8 +265,8 @@ function editor() {
     `<label class="range"><span>${title} ${inferred(key)} <output id="${key}Value">${l[key]}%</output></span><input type="range" aria-label="${title}" min="0" max="100" name="${key}" value="${l[key]}" style="--v:${l[key]}%"><small>${hint}</small></label>`;
   $("#editor").innerHTML =
     `<div class="sectionHead"><h2>${shared ? "Workload details" : "Your workload"}</h2>${!shared && isExample ? '<span class="tag">Example</span>' : ""}<div class="push"></div>${!shared ? '<button class="add" data-a="add" ' + (report.lines.length >= 8 ? "disabled" : "") + ">" + ic(Plus, 16) + "Add workload</button>" : ""}</div>
- ${!shared ? `<div class="tabs"><button data-a="manual" aria-pressed="${mode === "manual"}">${ic(SlidersHorizontal, 16)}Manual input</button><button data-a="ai" aria-pressed="${mode === "ai"}">${ic(Sparkles, 16)}Describe with AI</button></div>` : ""}
- ${mode === "ai" ? `<form id="intake"><label>Describe your monthly usage<textarea name="text" minlength="8" maxlength="1500" required placeholder="We run 40k support chats a month with Claude Sonnet, plus a nightly job tagging 200k tickets…">${html(draft)}</textarea></label><p class="muted">Leave out private data. Review all inferred values before using them.</p><button class="primary">${ic(Sparkles)}Extract workloads</button></form>` : ""}
+ ${!shared ? `<div class="tabs"><button data-a="manual" aria-pressed="${mode === "manual"}">${ic(SlidersHorizontal, 16)}Enter numbers</button><button data-a="ai" aria-pressed="${mode === "ai"}">${ic(MessageSquareText, 16)}Describe the job</button></div>` : ""}
+ ${mode === "ai" ? `<form id="intake"><label>Describe your monthly usage<textarea name="text" minlength="8" maxlength="1500" required placeholder="We run 40k support chats a month with Claude Sonnet, plus a nightly job tagging 200k tickets…">${html(draft)}</textarea></label><p class="muted">Leave out private data. Review all inferred values before using them.</p><button class="primary">${ic(MessageSquareText)}Extract workloads</button></form>` : ""}
  ${notice ? '<p role="status" class="notice">' + html(notice) + "</p>" : ""}
  ${report.lines.length > 1 ? `<div class="lines">${report.lines.map((x, i) => `<button data-a="line" data-i="${i}" aria-pressed="${selected === i}">${i + 1}. ${x.task.split(" /")[0]}</button>`).join("")}${shared ? "" : '<button class="square" aria-label="Delete selected workload" data-a="delete">' + ic(Trash2, 16) + "</button>"}</div>` : ""}
  <form id="line"><fieldset ${shared ? "disabled" : ""}>
@@ -227,12 +278,12 @@ function editor() {
    true,
  )}</div>
  <div class="three">${input("requests", "Requests / month", 1e9)}${input("input", "Input tokens", 100000)}${input("output", "Output tokens", 8192)}</div>
- <div class="two">${select("task", "Task type", [...tasks], l.task)}${select("quality", "Quality requirement", [...requirements].reverse(), l.quality)}</div>
- <div class="sliders">${range("prefix", "Repeated input", "Shared system prompt or context")}${range("batch", "Can wait 24 hours", "Requests eligible for batch pricing")}</div>
+ <div class="two">${select("task", "Task type", [...tasks], l.task)}${select("quality", "How much quality do you need?", [...requirements].reverse(), l.quality)}</div>
+ <div class="sliders">${range("prefix", "How much of each prompt repeats?", "Count instructions and context you send every time.")}${range("batch", "What can wait until tomorrow?", "Nightly jobs often qualify for lower batch rates.")}</div>
  ${m.provider === "DeepSeek" ? '<label class="switch"><input name="offPeak" type="checkbox" ' + (l.offPeak ? "checked" : "") + ">Use DeepSeek off-peak prices " + inferred("offPeak") + "</label>" : ""}
  </fieldset></form>
  ${review ? '<div class="actions"><button class="primary" data-a="confirm">Confirm all workloads</button><button class="outline" data-a="discard">Discard</button></div>' : ""}
- <div class="fine">${ic(ShieldCheck, 16)} ${shared ? "Only workload settings are included in this link." : "Manual inputs stay here until you share or save."}</div>`;
+ <div class="fine">${ic(ShieldCheck, 16)} ${shared ? "Only workload settings are included in this link." : "Enter numberss stay here until you share or save."}</div>`;
 }
 function results() {
   if (review || !valid) {
@@ -261,19 +312,18 @@ function results() {
       : r.saving < 50
         ? "Get price alerts"
         : "Save report";
-  $("#results").innerHTML =
-    `<div class="panel summary"><div class="hero"><svg aria-hidden="true" class="waves" viewBox="0 0 320 260" fill="none" stroke="currentColor" stroke-width="1.1">${waves}</svg>
- <div class="eyebrow">Estimated monthly savings</div><div class="bigrow"><strong>${amount(r.saving)}</strong><span class="badge">${ic(ArrowDownRight, 17)}${pct.toFixed(1)}%</span></div><div class="perYear">${amount(r.annual)} <span>saved per year</span></div>
- <div class="numbers"><div>Current / month<b>${amount(r.before)}</b></div><div>Optimized / month<b>${amount(r.after)}</b></div></div></div>
- <div class="breakdown">${r.rows.some((x) => x.needsUpgrade) ? '<p class="notice">A current model falls below your quality floor. Its savings cover pricing changes only. Review the qualifying alternatives below.</p>' : ""}<div class="sectionHead"><h2>Savings breakdown</h2><div class="push"></div><button class="square" data-a="guide" aria-label="How savings are calculated">${ic(Info, 17)}</button></div>
+  $("#results").innerHTML = `<div class="panel summary"><div class="hero">
+ <div class="eyebrow">You could save each month</div><div class="bigrow"><strong>${amount(r.saving)}</strong><span class="badge">${ic(ArrowDownRight, 17)}${pct.toFixed(1)}%</span></div><div class="perYear">${amount(r.annual)} <span>over a year</span></div>
+ <div class="numbers"><div>Today’s bill<b>${amount(r.before)}</b></div><div>With changes<b>${amount(r.after)}</b></div></div></div>
+ <div class="breakdown">${r.rows.some((x) => x.needsUpgrade) ? '<p class="notice">One of your models falls short of the quality you picked. Its estimate only includes discounts on your current setup.</p>' : ""}<div class="sectionHead"><h2>Where the savings come from</h2><div class="push"></div><button class="square" data-a="guide" aria-label="How savings are calculated">${ic(Info, 17)}</button></div>
  <div class="stack" role="img" aria-label="Proportion of savings by lever">${keys.map((k) => `<i class="${k}" style="width:${r.saving ? (100 * r.levers[k]) / r.saving : 0}%"></i>`).join("")}</div>
  ${keys.map((k) => `<div class="lever" title="${infoText[k]}"><i class="${k}"></i>${labels[k]}<b>${cash(r.levers[k])}</b></div>`).join("")}
  <label class="switch"><input type="checkbox" id="commit" ${report.commit ? "checked" : ""} ${shared ? "disabled" : ""}><span>Include Meterline’s 20% discount<small>Assumes a capacity commitment</small></span></label>
- ${r.saving < 50 ? '<p class="notice">Limited savings at this volume. Check for price changes before investing in a migration.</p>' : r.saving > 1000 ? '<p class="notice">Saving over $1,000 a month? Review routing and capacity with Meterline.</p>' : ""}
+ ${r.saving < 50 ? '<p class="notice">The difference is under $50 a month. Keeping your setup may be worth more than the time it takes to switch.</p>' : r.saving > 1000 ? '<p class="notice">Saving over $1,000 a month? Review routing and capacity with Meterline.</p>' : ""}
  <div class="actions"><button data-a="save" class="primary">${ic(Mail, 17)}${cta}</button><button data-a="share" class="outline">${ic(Share2, 16)}Share</button></div>
  </div></div>`;
   $("#comparison").innerHTML =
-    `<div class="sectionHead"><h2>Model recommendations</h2><div class="push"></div><button data-a="print" class="plain">${ic(FileDown, 16)}Print report</button></div>${r.rows
+    `<div class="sectionHead"><h2>What to try first</h2><div class="push"></div><button data-a="print" class="plain">${ic(FileDown, 16)}Print report</button></div>${r.rows
       .map((x, i) => {
         const target = x.route
           ? Math.round(x.route.fraction * 100) + "% to " + x.route.model.name
@@ -282,7 +332,7 @@ function results() {
         return `<article class="panel"><div class="rec"><span class="recIcon">${ic(iconMap[x.route ? "routing" : "model"], 22)}</span><div><small>Workload ${i + 1} · ${x.line.task}</small><h3>${x.current.name} ${ic(ChevronRight, 16)} ${target}</h3><p>${x.reason}</p></div><div class="net"><b>${cash(x.savings)} saved</b><small>${cash(x.baseline.list)} to ${cash(x.cost)} / mo</small></div></div>
  <details ${i === 0 ? "open" : ""}><summary>Compare three models ${ic(ChevronDown, 16)}</summary>
  <div class="tbl"><table><thead><tr><th>Model</th><th>Quality</th><th>Monthly cost</th><th>Trade-off to test</th></tr></thead><tbody>${x.options.map((o) => `<tr><td>${o.m.name}<small>${o.m.provider}</small></td><td>${tiers[o.tier - 1]}</td><td>${cash(o.cost)}</td><td>${tradeOff(o.m.id, x.line.task)}</td></tr>`).join("")}</tbody></table></div>
- <p>Standalone costs include eligible caching and batch pricing, before commitments or routing. ${alt ? "Trial split: " + Math.round(alt.fraction * 100) + "% to " + alt.model.name + ", rest on " + x.current.name + " for " + cash(alt.cost) + "/month." : "No easy split assumed for this task and quality floor."} On the current model alone, caching saves ${cash(x.baseline.cache)} and batching adds ${cash(x.baseline.batch)}. Only the winning plan contributes to the total.</p></details></article>`;
+ <p><b>Before switching.</b> ${checkFor(x.line.task)}</p><p>The table includes caching and batch discounts. It leaves out contracts and split traffic. ${alt ? "Trial split: " + Math.round(alt.fraction * 100) + "% to " + alt.model.name + ", rest on " + x.current.name + " for " + cash(alt.cost) + "/month." : "No easy split assumed for this task and quality floor."} If you keep ${x.current.name}, caching saves ${cash(x.baseline.cache)} and batching saves another ${cash(x.baseline.batch)}. The total uses just one plan.</p></details></article>`;
       })
       .join("")}`;
 }
@@ -302,7 +352,7 @@ function toast(s: string) {
   timer = window.setTimeout(() => ($("#toast").textContent = ""), 3600);
 }
 async function post(path: string, data: unknown) {
-  const res = await fetch("/api/" + path, {
+  const res = await fetch(apiBase + "/api/" + path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
@@ -319,12 +369,14 @@ async function getLink() {
     const { id } = await post("reports", report);
     if (snapshot !== JSON.stringify(report))
       throw Error("Inputs changed. Please try again.");
-    cachedLink = location.origin + "/r/" + id;
+    cachedLink = onPages
+      ? home + "?report=" + id
+      : location.origin + "/r/" + id;
   }
   return cachedLink;
 }
 function linkBox(url: string) {
-  return `<label>Public report link<input readonly id="link" value="${html(url)}"></label><button class="primary" data-a="copy">${ic(Copy, 16)}Copy link</button>`;
+  return `<label>Public report link<input readonly id="link" value="${html(url)}"></label><button class="primary" data-a="copy">${ic(Copy, 16)}Copy link</button>${onPages ? `<p><a href="${service}/r/${new URL(url).searchParams.get("report")}" target="_blank" rel="noopener">Open the version with a social preview</a></p>` : ""}`;
 }
 function lead() {
   const saving = analyze(report).saving;
@@ -348,17 +400,6 @@ document.addEventListener("click", async (e) => {
     return;
   }
   switch (action) {
-    case "example":
-      report = { lines: [{ ...example }], commit: false };
-      selected = 0;
-      valid = true;
-      review = false;
-      flags = [];
-      mode = "manual";
-      notice = "";
-      save();
-      isExample = true;
-      break;
     case "manual":
       mode = "manual";
       if (!review) notice = "";
@@ -410,7 +451,7 @@ document.addEventListener("click", async (e) => {
       return;
     case "prices":
       modal(
-        "Model prices",
+        "Price list",
         `<p>USD per million text tokens, checked December 21, 2026. Select a model to see its official rates. DeepSeek defaults to peak pricing.</p><div class="tbl"><table><thead><tr><th>Model</th><th>Input</th><th>Output</th><th>Cached</th></tr></thead><tbody>${catalog.map((m) => `<tr><td><a href="${m.source}" target="_blank" rel="noopener">${m.name}</a><small>${m.provider}</small></td><td>$${m.input}</td><td>$${m.output}</td><td>${m.read === null ? "—" : "$" + m.read}</td></tr>`).join("")}</tbody></table></div><p>DeepSeek off-peak costs half the displayed rates. Peak windows are weekdays 01:00–04:00 and 06:00–10:00 UTC except Chinese public holidays.</p>`,
       );
       return;
@@ -467,6 +508,21 @@ document.addEventListener("click", async (e) => {
 });
 document.addEventListener("input", (e) => {
   const el = e.target as HTMLInputElement;
+  if (el.id === "preset" && examples[el.value]) {
+    report = { lines: [{ ...examples[el.value] }], commit: false };
+    selected = 0;
+    valid = true;
+    review = false;
+    flags = [];
+    mode = "manual";
+    notice = "";
+    save();
+    isExample = true;
+    editor();
+    results();
+    el.value = "";
+    return;
+  }
   if (el.id === "commit") {
     report.commit = el.checked;
     save();
@@ -546,7 +602,7 @@ document.addEventListener("submit", async (e) => {
       selected = 0;
       review = true;
       valid = true;
-      notice = "Review all workloads. Inferred fields are marked.";
+      notice = "Check the guesses before using these numbers.";
     } catch (e) {
       notice =
         e instanceof Error && e.message.length < 110
@@ -562,7 +618,9 @@ document.addEventListener("submit", async (e) => {
       const out = await post("leads", {
         intent: "report",
         ...input,
-        id: url.split("/").pop(),
+        id:
+          new URL(url).searchParams.get("report") ??
+          new URL(url).pathname.split("/").pop(),
       });
       modal(
         "Report saved",

@@ -56,7 +56,7 @@ export function png(saving: number) {
       }
   }
   const white = [255, 255, 255],
-    mint = [159, 250, 206];
+    mint = [205, 240, 167];
   function label(str: string, y: number, size: number, color = white) {
     let x = 78;
     for (const c of str) {
@@ -69,9 +69,9 @@ export function png(saving: number) {
       x += size * 6;
     }
   }
-  rect(0, 0, width, height, [35, 33, 98]);
+  rect(0, 0, width, height, [21, 63, 53]);
   for (let i = 0; i < 12; i++)
-    rect(800 + i * 32, 60, 18, 12 + i * 8, [108, 102, 242]);
+    rect(800 + i * 32, 60, 18, 12 + i * 8, [90, 153, 112]);
   label("TOKENFOLD", 68, 8);
   label("ESTIMATED MONTHLY SAVINGS", 214, 5, mint);
   const amount =
